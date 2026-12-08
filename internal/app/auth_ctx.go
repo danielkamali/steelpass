@@ -80,6 +80,11 @@ func (a *App) auth(listener string, o authOpts, fn authedFunc) http.HandlerFunc 
 			_ = sessions.Revoke(ctx, a.DB, s.ID, now)
 			return errLockdown
 		}
+		if listener == ListenerMgmt && u.Role == users.RoleMember {
+			// Demoted while signed in to the admin console: end that session (D47).
+			_ = sessions.Revoke(ctx, a.DB, s.ID, now)
+			return errAdminOnly
+		}
 		if !o.allowNotReady {
 			if ready, err := orgReady(ctx, a.DB); err != nil {
 				return err

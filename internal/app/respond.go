@@ -37,6 +37,7 @@ var (
 	errPasskey         = fail(http.StatusUnauthorized, "passkey_not_accepted")
 	errStepUp          = fail(http.StatusForbidden, "stepup_required")
 	errLockdown        = fail(http.StatusForbidden, "lockdown")
+	errAdminOnly       = fail(http.StatusForbidden, "admin_only")
 	errNotReady        = fail(http.StatusServiceUnavailable, "org_setup_incomplete")
 	errNotYet          = fail(http.StatusNotImplemented, "not_implemented_yet")
 	errSetupIncomplete = fail(http.StatusForbidden, "setup_incomplete")

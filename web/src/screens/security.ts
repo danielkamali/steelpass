@@ -45,7 +45,7 @@ route("/security", {
         .join("")}</tbody></table></div>`;
     };
     const x = d && d !== "error" ? d : null;
-    return pageHead("Security", "Your passkeys, sessions and master password.") + custodianCard() + `
+    return pageHead("Security", "Your passkeys, sessions and master password.") + adminCard() + custodianCard() + `
  <section class="card ovh"><div class="row sp wrap cardhead gap12"><div class="col"><h2 class="t16 b">Passkeys</h2><span class="t12 mu">At least ${x?.minimum ?? 2} are required. You have ${x ? x.passkeys.length : "…"}.</span></div><button class="btn bs" data-a="addPk">${ic("plus")}${C.btn.addPasskey}</button></div>
   ${st === "populated" ? pkTable() : `<div class="pad16">${listState("passkeys", st, () => "")}</div>`}</section>
  <section class="card ovh"><div class="row sp wrap cardhead gap12"><div class="col"><h2 class="t16 b">Active sessions</h2><span class="t12 mu">${x ? x.sessions.length : "…"} sessions</span></div><button class="btn bd" data-a="signoutAll" ${!x || x.sessions.length < 2 ? "disabled" : ""}>${ic("logout")}${C.btn.signoutAll}</button></div>
@@ -225,3 +225,10 @@ F.act = (f) => {
   } else S.screen.act = { from, to, err: "", rows: undefined };
   render();
 };
+
+/** Admins and Owners reach the admin console from their account; members never see it (D47). */
+function adminCard(): string {
+  const me = vault.me;
+  if (!me || me.user.role === "member" || !me.mgmtOrigin) return "";
+  return `<section class="card pad row wrap sp gap12"><div class="col gap4"><h2 class="t16 b">Admin console</h2><p class="t12 mu">You are ${me.user.role === "owner" ? "an Owner" : "an Admin"}. The console opens on its own address over WireGuard, with its own sign-in.</p></div><a class="btn bp" href="${me.mgmtOrigin}/admin">${ic("shield")}${C.btn.adminConsole}</a></section>`;
+}

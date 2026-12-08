@@ -129,7 +129,7 @@ Anything else: ask first.
 
 | Screen | Deviation | Why |
 |---|---|---|
-| All management | Lives on its own origin with its own sign-in and unlock; the Member/Management switch is a link between origins. | B2, D27. |
+| All management | Lives on its own origin with its own sign-in and unlock; the Member/Management switch is a link between origins, replaced by "Open admin console" / "My vault" and hidden from members in D47. | B2, D27, D47. |
 | All management | Phone sidebar items don't shrink (the design's `min-width: 0` squeezed them). | Layout bug in the design CSS at 375 px. |
 | Dashboard | Tiles show real counts; "Needs attention" lists only conditions the server can know (expiring invites, devices unseen 60 days, people under two passkeys, folders waiting for rotation, no backup). | Real data. |
 | Users | Status "Setting up" for people between their first and second passkey; no "Invited" status (invites are a separate list). | Server states. |
@@ -170,3 +170,4 @@ Anything else: ask first.
 | D44 | Share boxes keep what you typed when an error is shown, so one typo doesn't mean retyping 44 words. The words live only in those fields. |
 | D45 | The browser-test server has a clock control (`/advance`, test build only) to get past the 15-minute notice. It is compiled only into the test binary. |
 | D46 | Sign-in rate limit (found by the load test: an office behind one IP got 5 sign-ins a minute). Public listener: 10 passkey attempts a minute per Cloudflare Access identity, which Access verified before the request arrived, plus 300 requests a minute per IP against floods. Management listener: 10 a minute per IP, as before (no Access there; each person has their own WireGuard address). Account lockout after failed passkeys is unchanged. |
+| D47 | Members see no admin side. The design's Member/Management switch is gone for them (it showed a greyed-out Management button). Admins and Owners get "Open admin console" in the top bar and an Admin console card on Security; in the console a "My vault" link goes back. The server refuses members at management sign-in (403 `admin_only`, audited as `auth.denied`, not counted toward lockout), ends a management session whose owner was demoted to member, and doesn't send members the console address in `/api/me`. A member who types an admin path in the vault lands on All passwords. |

@@ -193,7 +193,7 @@ test("founding owners, vault, generator, sharing, revocation, lock", async ({ br
   await dp.getByRole("button", { name: "Unlock vault" }).click();
   await dp.getByRole("link", { name: "Shared with me" }).click();
   await expect(dp.getByRole("main").getByText("Finance", { exact: true })).toBeVisible();
-  await dp.getByRole("link", { name: "Open" }).click();
+  await dp.getByRole("link", { name: "Open", exact: true }).click();
   await dp.getByRole("link", { name: "BK Internet Banking" }).click();
   await dp.getByRole("button", { name: "Reveal password" }).click();
   await usePasskey(dp);
@@ -253,7 +253,7 @@ test("founding owners, vault, generator, sharing, revocation, lock", async ({ br
 /** Signs in on the management origin (its own session) and unlocks there. */
 async function openManagement(p: Person) {
   const page = p.page;
-  await page.getByRole("banner").getByRole("link", { name: "Management" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Open admin console" }).click();
   await expect(page).toHaveURL(/localhost:8792\/(signin|admin|unlock)/);
   if (await page.getByRole("button", { name: "Sign in with passkey" }).isVisible().catch(() => false)) {
     await page.getByRole("button", { name: "Sign in with passkey" }).click();
@@ -291,6 +291,17 @@ test("management: invite, four-eyes approvals, policy, audit, lockdown", async (
   const u = new URL(link);
   await setup(claudine, u.hash.slice(1));
   await expect(claudine.page.getByRole("heading", { name: "Your vault is empty" })).toBeVisible();
+
+  // ---- a member sees no admin side (D47) ----
+  const cpm = claudine.page;
+  await expect(cpm.getByRole("banner")).toBeVisible();
+  await expect(cpm.getByRole("banner").getByText(/Management|admin console/i)).toHaveCount(0);
+  await cpm.getByRole("navigation").getByRole("link", { name: "Security", exact: true }).click();
+  await expect(cpm.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+  await expect(cpm.getByRole("heading", { name: "Admin console" })).toHaveCount(0);
+  await shot(cpm, "member-no-admin");
+  // Signing in at the console address is refused by the server (TestMembersKeptOutOfAdminConsole).
+  await cpm.getByRole("navigation").getByRole("link", { name: "All passwords" }).click();
 
   // Opening Users makes Eric's device check Claudine's invite MAC and sign her keys.
   await ep.getByRole("navigation").getByRole("link", { name: "Invites", exact: true }).click();

@@ -35,6 +35,7 @@ export function errorText(e: unknown): string {
       conflict: "Someone changed this meanwhile. Reload and try again.",
       directory_unsigned: "This person's keys aren't verified by an Owner yet.",
       forbidden: "You don't have permission to do that.",
+      admin_only: "This is the admin console. Your account doesn't have admin access; sign in to your vault instead.",
       not_found: "That item no longer exists.",
     };
     return m[e.code] ?? `Couldn't do that (${e.code}). Nothing was changed.`;

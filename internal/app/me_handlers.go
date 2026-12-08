@@ -54,11 +54,15 @@ func (a *App) me(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	}
 	var share int
 	_ = a.DB.QueryRowContext(ctx, "SELECT count(*) FROM custodians WHERE user_id = ? AND sealed_share IS NOT NULL", c.User.ID).Scan(&share)
+	mgmtOrigin := "" // members aren't told where the admin console is (D47)
+	if c.User.Role != users.RoleMember {
+		mgmtOrigin = a.Cfg.MgmtOrigin()
+	}
 	return ok(w, map[string]any{
 		"recovery": rec, "decommissionAt": decommissionAt(ctx, a.DB), "custodianShareWaiting": share > 0,
 		"user": c.User, "passkeys": n, "orgReady": ready, "org": a.Cfg.OrgName, "host": a.Cfg.PublicHost,
 		"lockdown": ld, "device": c.Device, "listener": c.Listener,
-		"publicOrigin": a.Cfg.PublicOrigin(), "mgmtOrigin": a.Cfg.MgmtOrigin(), "emailDomain": a.Cfg.EmailDomain,
+		"publicOrigin": a.Cfg.PublicOrigin(), "mgmtOrigin": mgmtOrigin, "emailDomain": a.Cfg.EmailDomain,
 		"policy": map[string]any{"passkeysMin": c.Policy.PasskeysMin, "idleSeconds": int(c.Policy.SessionIdle.Seconds()),
 			"clipboardSeconds": int(c.Policy.ClipboardClear.Seconds())},
 	})

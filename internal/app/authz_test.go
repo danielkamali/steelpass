@@ -67,7 +67,8 @@ func TestAdminAndOwnerCannotReadSecrets(t *testing.T) {
 func TestRoleBoundaries(t *testing.T) {
 	h := newHarness(t)
 	member, admin := h.addPerson("m@example.org", "member"), h.addPerson("a@example.org", "admin")
-	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/admin/users", as: member}), 403, "forbidden")
+	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/admin/users", as: member}), 403, "admin_only")
+	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/me", as: member}), 401, "") // that session ended
 	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/admin/users", as: admin}), 200, "")
 	for _, path := range []string{"/api/owner/approvals", "/api/owner/policy"} {
 		expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: path, as: admin}), 403, "forbidden")
@@ -128,7 +129,9 @@ func TestManagementDataEndpoints(t *testing.T) {
 	f := h.folder(member, "Mine")
 	h.entry(member, f)
 	for _, path := range []string{"/api/admin/dashboard", "/api/admin/health", "/api/admin/users/" + member.ID} {
-		expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: path, as: member}), 403, "forbidden")
+		if r := h.do(req{listener: ListenerMgmt, method: "GET", path: path, as: member}); r.Code != 403 && r.Code != 401 {
+			t.Fatalf("member got %s: %d", path, r.Code) // 403 admin_only, then 401 once that session is ended
+		}
 		r := h.do(req{listener: ListenerMgmt, method: "GET", path: path, as: admin})
 		expect(t, r, 200, "")
 		for _, leak := range []string{"summary", "secret", "sealed", "wrapped"} {
@@ -139,4 +142,35 @@ func TestManagementDataEndpoints(t *testing.T) {
 	}
 	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/owner/lockdown", as: admin}), 403, "forbidden")
 	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/owner/lockdown", as: owner}), 200, "")
+}
+
+// D47: the admin console is for Admins and Owners. Members can't sign in to
+// it, aren't told its address, and a demoted admin's console session ends.
+func TestMembersKeptOutOfAdminConsole(t *testing.T) {
+	h := newHarness(t)
+	member, admin := h.addPerson("m@example.org", "member"), h.addPerson("a@example.org", "admin")
+	if tok, r := h.login(ListenerMgmt, member, true); tok != "" || r.err() != "admin_only" {
+		t.Fatalf("member signed in to the admin console: %s", r.Raw)
+	}
+	if h.count("SELECT count(*) FROM audit_events WHERE action = 'auth.denied' AND actor_id = ?", member.ID) != 1 {
+		t.Fatal("refusal not audited")
+	}
+	if h.count("SELECT count(*) FROM audit_events WHERE action = 'auth.fail' AND actor_id = ?", member.ID) != 0 {
+		t.Fatal("refusal counted as a failed sign-in")
+	}
+	if tok, r := h.login(ListenerMgmt, admin, true); tok == "" {
+		t.Fatalf("admin can't sign in: %s", r.Raw)
+	}
+	r := h.do(req{method: "GET", path: "/api/me", as: member})
+	if r.Body["mgmtOrigin"] != "" {
+		t.Fatalf("member told the admin console address: %v", r.Body["mgmtOrigin"])
+	}
+	r = h.do(req{method: "GET", path: "/api/me", as: admin})
+	if r.Body["mgmtOrigin"] == "" {
+		t.Fatal("admin not told the admin console address")
+	}
+	// Demoted while signed in: the console session ends.
+	h.exec("UPDATE users SET role = 'member' WHERE id = ?", admin.ID)
+	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/me", as: admin}), 403, "admin_only")
+	expect(t, h.do(req{listener: ListenerMgmt, method: "GET", path: "/api/me", as: admin}), 401, "")
 }

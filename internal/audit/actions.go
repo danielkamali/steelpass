@@ -3,7 +3,7 @@ package audit
 // Actions is the closed list from docs/protocol.md §11. Append rejects
 // anything else, so a typo can't create an event nobody filters for.
 var Actions = []string{
-	"auth.signin", "auth.fail", "auth.lockout", "auth.reauth", "auth.signout",
+	"auth.signin", "auth.fail", "auth.denied", "auth.lockout", "auth.reauth", "auth.signout",
 	"session.end", "session.end_all",
 	"vault.unlock", "vault.unlock_fail",
 	"entry.create", "entry.edit", "entry.delete", "entry.reveal", "entry.copy",

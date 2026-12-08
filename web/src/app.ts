@@ -131,9 +131,20 @@ const topBar = (area: Area): Html => {
   <a class="wm" href="/vault" aria-label="SteelPass home"><span class="mark"></span><span class="hide-s">SteelPass</span></a>
   ${mg ? `<span class="mgm">MANAGEMENT</span>${rb(role)}` : ""}
   <span class="grow"></span>
-  <div class="seg" role="group" aria-label="Area"><a class="btn" aria-pressed="${!mg}" href="${memberHref}">${ic("lock", "s16")}<span class="hide-s">Member</span></a>${role === "member" ? `<span class="btn" aria-disabled="true" title="Admins and Owners only">${ic("shield", "s16")}<span class="hide-s">Management</span></span>` : `<a class="btn" aria-pressed="${mg}" href="${mgmtHref}">${ic("shield", "s16")}<span class="hide-s">Management</span></a>`}</div>
+  ${adminSwitch(role, mg, memberHref, mgmtHref)}
   <button class="btn ib" data-a="theme" aria-label="${S.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${ic(S.theme === "dark" ? "sun" : "moon")}</button>
   <span class="av hide-s avtop" title="${esc(name)}">${esc(initials(name))}</span></header>`;
+};
+
+/**
+ * Members see no admin side at all (D47). Admins and Owners get "Open admin
+ * console" in the member area and "My vault" in the console.
+ */
+const adminSwitch = (role: string, mg: boolean, memberHref: string, mgmtHref: string): Html => {
+  if (role === "member") return "";
+  return mg
+    ? `<a class="btn bs" href="${memberHref}">${ic("lock", "s16")}<span class="hide-s">My vault</span></a>`
+    : `<a class="btn bs" href="${mgmtHref}">${ic("shield", "s16")}<span class="hide-s">${C.btn.adminConsole}</span></a>`;
 };
 
 const initials = (n: string) => n.split(/[\s.@]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -237,7 +248,7 @@ function guard(r: Route): string | null {
     return "/unlock";
   }
   if (r.needs === "unlocked" && !me.orgReady) return "/setup/organization";
-  if ((r.area === "admin" || r.area === "owner") && me.user.role === "member") return "/state/denied";
+  if ((r.area === "admin" || r.area === "owner") && me.user.role === "member") return "/vault"; // no admin side for members (D47)
   // Management lives on its own origin (decision B2); member screens on the public one.
   const mg = r.area === "admin" || r.area === "owner";
   if (mg && me.listener === "public") return leave(me.mgmtOrigin + location.pathname);

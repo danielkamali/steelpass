@@ -128,6 +128,9 @@ func (a *App) loginFinish(l string) handlerFunc {
 		if !ld.Allows(u.Role) {
 			return a.blockedByLockdown(r, u)
 		}
+		if l == ListenerMgmt && u.Role == users.RoleMember {
+			return a.adminOnly(r, u) // the admin console is for Admins and Owners (D47)
+		}
 		pol, err := policy.Load(ctx, a.DB)
 		if err != nil {
 			return err
@@ -213,6 +216,23 @@ func (a *App) blockedByLockdown(r *http.Request, u *users.User) error {
 		return err
 	}
 	return errLockdown
+}
+
+// adminOnly refuses a member at management sign-in and audits it. It is
+// not a failed sign-in (the passkey was good), so it doesn't count toward
+// lockout.
+func (a *App) adminOnly(r *http.Request, u *users.User) error {
+	ctx, now := r.Context(), a.Now()
+	err := db.Tx(ctx, a.DB, func(tx *sql.Tx) error {
+		_, err := audit.Append(ctx, tx, now, audit.Event{ActorID: u.ID, ActorLabel: label(u), Action: "auth.denied",
+			TargetType: "user", TargetID: u.ID, Device: clientLabel(r), Network: a.network(r),
+			Detail: map[string]string{"reason": "admin console is for Admins and Owners"}})
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return errAdminOnly
 }
 
 func (a *App) signout(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
