@@ -49,7 +49,16 @@ For whoever reviews SteelPass before it holds real passwords. Read [threat-model
 - The systemd units haven't been run with `systemd-analyze security` on a real Linux host. The sandbox options are standard, but test them on your distribution (`MemoryDenyWriteExecute` with Go and SQLite, and the `SystemCallFilter` set).
 - The Cloudflare device-certificate header name depends on your Managed Transform settings; it is a config value.
 - Browsers other than Chromium: the browser tests use Chromium's virtual authenticator. Try Safari and Firefox with real passkeys before rollout.
-- No load test. One SQLite connection is fine for about 50 people, but that hasn't been measured under concurrency.
+- The Linux binaries build (static, `GOOS=linux`, amd64 15.5 MB, arm64 14.6 MB) but haven't been run on Linux yet. Everything else here was run on macOS.
+
+## Load test (2026-12-08, Apple Silicon)
+
+`SP_LOAD=1 go test -count=1 -run '^TestLoad$' -v ./internal/app` (`internal/app/load_test.go`): real HTTP, real handlers, a real SQLite file; fake passkeys and Access. 50 people, each with a 40-entry folder, plus 5 shared folders of 200 entries.
+
+- **Sustained, every person busy with no pause for 30 s** (browse, reveal, copy, edit, create): 74,030 requests, 2,466 per second, no errors. p50 14–21 ms, p99 42–55 ms, worst 211 ms. Real use by 50 people is a few requests per second, so the single SQLite connection has a wide margin.
+- **Morning rush, each person from their own IP:** 50 sign-ins and unlocks within one second, no errors, p99 under 4 ms.
+- **Morning rush, everyone behind one office IP: 45 of 50 refused.** The sign-in limit is 10 requests a minute per IP and each sign-in is two requests, so only 5 people a minute get in. **Must be fixed before rollout** for any office that shares a public IP.
+- Memory: peak Go heap 11.5 MB under load (process RSS 49 MB includes the load generator in the same process).
 
 ## Dependency scan
 
