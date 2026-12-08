@@ -64,8 +64,17 @@ async function setup(p: Person, token: string) {
   await page.locator("#mp2").fill("Password1234!!xy");
   await page.locator("#mpack").check();
   await page.getByRole("button", { name: "Set master password" }).click();
-  await expect(page.getByText("Too guessable")).toBeVisible();
+  await expect(page.getByText(/Too guessable: it contains a keyboard or alphabet run/)).toBeVisible(); // says why
+  await expect(page.locator("#mpm").getByText("Too guessable", { exact: true })).toBeVisible(); // meter agrees
   await expect(page.locator("#mp1")).toHaveValue("Password1234!!xy"); // kept after the error
+  // Part of their own email: refused, and the message says so.
+  const local = p.email.split("@")[0].split(".")[0];
+  await page.locator("#mp1").fill(`${p.mp} ${local}`);
+  await page.locator("#mp2").fill(`${p.mp} ${local}`);
+  await page.getByRole("button", { name: "Set master password" }).click();
+  await expect(page.getByText(/contains part of your email or the organization name/)).toBeVisible();
+  await shot(page, "setup-mp-personal");
+  await expect(page.locator("#mpm").getByText("Too guessable", { exact: true })).toBeVisible();
   await page.locator("#mp1").fill(p.mp);
   await page.locator("#mp2").fill(p.mp);
   await shot(page, "setup-2-master-password");
