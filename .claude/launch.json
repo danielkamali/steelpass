@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "steelpass-dev",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "SP_E2E=browser SP_E2E_PORTS=8781,8782,8783 go test -count=1 -timeout 0 -run '^TestE2EServer$' -v ./internal/app"],
+      "port": 8781,
+      "url": "http://localhost:8781"
+    }
+  ]
+}

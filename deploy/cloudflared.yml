@@ -1,0 +1,25 @@
+# /etc/cloudflared/config.yml — example for SteelPass.
+# Create the tunnel first: cloudflared tunnel create steelpass
+tunnel: 00000000-0000-0000-0000-000000000000
+credentials-file: /etc/cloudflared/00000000-0000-0000-0000-000000000000.json
+
+# SteelPass reads tunnel health from here (decision B1). Keep it on loopback
+# and set the same address as "cloudflared_metrics" in the SteelPass config.
+metrics: 127.0.0.1:20241
+no-autoupdate: true
+
+ingress:
+  # Member traffic only. The management area is reached over WireGuard, never
+  # through the tunnel.
+  - hostname: vault.example.org
+    service: http://127.0.0.1:8080
+  - service: http_status:404
+
+# In the Cloudflare dashboard (Zero Trust → Access → Applications):
+#  1. Self-hosted application for vault.example.org.
+#  2. Policy: Allow, emails ending in @example.org (or your identity provider group).
+#  3. If "Require enrolled device" is on: add an mTLS rule (Access → Service
+#     auth → mTLS) with the CA that signs device certificates, and enable the
+#     Managed Transform that adds client-certificate headers. Put the header that
+#     carries the certificate's SHA-256 fingerprint in "device_cert_header".
+#  4. Copy the application's AUD tag into "access.audience".

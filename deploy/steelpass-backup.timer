@@ -1,0 +1,11 @@
+# /etc/systemd/system/steelpass-backup.timer
+[Unit]
+Description=Daily SteelPass backup
+
+[Timer]
+OnCalendar=*-*-* 03:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

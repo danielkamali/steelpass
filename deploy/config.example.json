@@ -1,0 +1,27 @@
+{
+  "org_name": "Example Org",
+  "email_domain": "example.org",
+  "public_host": "vault.example.org",
+  "mgmt_host": "mgmt.vault.example.org",
+  "rp_id": "vault.example.org",
+  "timezone": "Africa/Kigali",
+  "data_dir": "/var/lib/steelpass",
+  "public_listen": "127.0.0.1:8080",
+  "mgmt_listen": "10.8.0.1:8443",
+  "mgmt_tls_cert": "/etc/steelpass/mgmt.crt",
+  "mgmt_tls_key": "/etc/steelpass/mgmt.key",
+  "mgmt_allow": ["10.8.0.0/24"],
+  "access": {
+    "jwks_file": "/var/lib/steelpass/access-certs.json",
+    "audience": "your-cloudflare-access-application-aud-tag",
+    "issuer": "https://your-team.cloudflareaccess.com"
+  },
+  "device_cert_header": "Cf-Client-Cert-Sha256",
+  "networks": [
+    {"cidr": "203.0.113.0/24", "label": "HQ LAN"},
+    {"cidr": "10.8.0.0/24", "label": "WireGuard"}
+  ],
+  "backup_recipient": "age1pq1...",
+  "backup_dir": "/var/backups/steelpass",
+  "cloudflared_metrics": "127.0.0.1:20241"
+}

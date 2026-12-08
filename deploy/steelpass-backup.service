@@ -1,0 +1,38 @@
+# /etc/systemd/system/steelpass-backup.service
+# Encrypted snapshot with age to backup_recipient. Runs beside the server.
+[Unit]
+Description=SteelPass encrypted backup
+After=steelpass.service
+
+[Service]
+Type=oneshot
+User=steelpass
+Group=steelpass
+ExecStart=/usr/local/bin/steelpass backup -config /etc/steelpass/config.json
+UMask=0077
+StateDirectory=steelpass
+ReadWritePaths=/var/backups/steelpass
+ReadOnlyPaths=/etc/steelpass
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+IPAddressDeny=any

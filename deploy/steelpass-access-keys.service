@@ -1,0 +1,22 @@
+# /etc/systemd/system/steelpass-access-keys.service
+# The only SteelPass-related unit allowed to reach the internet: it downloads
+# Cloudflare Access's public signing keys. Edit the team URL below.
+[Unit]
+Description=Refresh Cloudflare Access signing keys for SteelPass
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=steelpass
+Group=steelpass
+ExecStart=/usr/local/libexec/steelpass-access-keys.sh https://YOUR-TEAM.cloudflareaccess.com /var/lib/steelpass/access-certs.json
+StateDirectory=steelpass
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+CapabilityBoundingSet=

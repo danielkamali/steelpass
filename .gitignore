@@ -1,0 +1,12 @@
+/steelpass
+/bin/
+/data/
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+web/dist/*
+!web/dist/.gitkeep
+web/node_modules/
+web/test-results/
+web/playwright-report/
