@@ -1,6 +1,6 @@
 # SteelPass plan (phase 1)
 
-Status: phase 1 approved 2026-12-08 (all recommendations accepted; see `docs/decisions.md`). Phases 2 and 3 approved 2026-12-08. Phase 4 accepted. Phase 6a done. **Phase 6b done, waiting for review:** recovery (setup, custodian pickup, drill, use), ownership transfer and decommission, server and client side. Go, web unit, Node end-to-end and the three browser tests pass; linters clean. Directory signing-key rotation is deliberately not in v1 (D42). Load test and Linux cross-build done (docs/security-review.md); the sign-in rate limit refuses offices behind one shared IP and needs a decision.
+Status: phase 1 approved 2026-12-08 (all recommendations accepted; see `docs/decisions.md`). Phases 2 and 3 approved 2026-12-08. Phase 4 accepted. Phase 6a done. **Phase 6b done, waiting for review:** recovery (setup, custodian pickup, drill, use), ownership transfer and decommission, server and client side. Go, web unit, Node end-to-end and the three browser tests pass; linters clean. Directory signing-key rotation is deliberately not in v1 (D42). Load test, sign-in limit fix (D46), members kept out of the admin console (D47) and a Linux smoke test done (docs/security-review.md).
 
 There was no `/design` folder. The design is one file, `SteelPass prototype.html` (from Downloads). I copied it to `design/prototype.html`. Its `#spec` route is the handoff spec (tokens, components, routes, data shapes, dialogs, copy deck, responsive rules). I read all of it.
 

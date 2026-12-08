@@ -46,10 +46,10 @@ For whoever reviews SteelPass before it holds real passwords. Read [threat-model
 
 ### Not verified here
 
-- The systemd units haven't been run with `systemd-analyze security` on a real Linux host. The sandbox options are standard, but test them on your distribution (`MemoryDenyWriteExecute` with Go and SQLite, and the `SystemCallFilter` set).
+- The systemd unit ran unchanged on Ubuntu 26.04 (arm64, Lima VM): `systemd-analyze security` exposure **1.2 (OK)**; `MemoryDenyWriteExecute` and the system-call filter work with Go and SQLite. Still check it on your own distribution and systemd version.
 - The Cloudflare device-certificate header name depends on your Managed Transform settings; it is a config value.
 - Browsers other than Chromium: the browser tests use Chromium's virtual authenticator. Try Safari and Firefox with real passkeys before rollout.
-- The Linux binaries build (static, `GOOS=linux`, amd64 15.5 MB, arm64 14.6 MB) but haven't been run on Linux yet. Everything else here was run on macOS.
+- Linux smoke test (Ubuntu 26.04 arm64 VM, 2026-12-08): installed per the README with the shipped units; service starts under the sandbox; Access tokens checked with a real RS256 key (missing and wrong-audience tokens refused); CSP served; public port only on loopback; management TLS 1.3 only (1.2 refused); outbound connections blocked; backup, restore test and audit-chain verification pass; idle RSS 15.9 MB. WireGuard and Cloudflare were stand-ins (a dummy `wg0`, a local signing key). The amd64 binary builds (15.5 MB) but wasn't run.
 
 ## Load test (2026-12-08, Apple Silicon)
 
@@ -59,6 +59,8 @@ For whoever reviews SteelPass before it holds real passwords. Read [threat-model
 - **Morning rush, each person from their own IP:** 50 sign-ins and unlocks within one second, no errors, p99 under 4 ms.
 - **Morning rush, everyone behind one office IP:** first run refused 45 of 50 (the limit was 10 sign-in requests a minute per IP). Fixed by D46 (per person, loose per IP); rerun: no refusals.
 - Memory: peak Go heap 11.5 MB under load (process RSS 49 MB includes the load generator in the same process).
+
+Rerun on Linux (same VM): 70,789 requests in 30 s, 2,358 per second, no errors, p99 40–54 ms; both morning rushes with no refusals.
 
 ## Dependency scan
 
