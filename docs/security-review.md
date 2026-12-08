@@ -57,7 +57,7 @@ For whoever reviews SteelPass before it holds real passwords. Read [threat-model
 
 - **Sustained, every person busy with no pause for 30 s** (browse, reveal, copy, edit, create): 74,030 requests, 2,466 per second, no errors. p50 14–21 ms, p99 42–55 ms, worst 211 ms. Real use by 50 people is a few requests per second, so the single SQLite connection has a wide margin.
 - **Morning rush, each person from their own IP:** 50 sign-ins and unlocks within one second, no errors, p99 under 4 ms.
-- **Morning rush, everyone behind one office IP: 45 of 50 refused.** The sign-in limit is 10 requests a minute per IP and each sign-in is two requests, so only 5 people a minute get in. **Must be fixed before rollout** for any office that shares a public IP.
+- **Morning rush, everyone behind one office IP:** first run refused 45 of 50 (the limit was 10 sign-in requests a minute per IP). Fixed by D46 (per person, loose per IP); rerun: no refusals.
 - Memory: peak Go heap 11.5 MB under load (process RSS 49 MB includes the load generator in the same process).
 
 ## Dependency scan

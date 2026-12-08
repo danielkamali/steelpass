@@ -51,9 +51,26 @@ type passkeyProof struct {
 	Credential json.RawMessage `json:"credential"`
 }
 
+// loginAllowed limits sign-in attempts. On the public listener Cloudflare
+// Access has already verified who is asking, so the tight limit counts each
+// person's passkey attempts (finish) and a loose one per IP stops floods: an
+// office of 50 behind one address can all sign in at nine (decision D46).
+// The management listener has no Access identity; there each person has
+// their own WireGuard address, so the tight limit stays per IP.
+func (a *App) loginAllowed(r *http.Request, now time.Time, attempt bool) bool {
+	ip := clientIP(r).String()
+	if cl := accessClaims(r); cl != nil && cl.Email != "" {
+		if attempt && !a.authLimit.Allow("login:id:"+strings.ToLower(cl.Email), now) {
+			return false
+		}
+		return a.authIPLimit.Allow("login:ip:"+ip, now)
+	}
+	return a.authLimit.Allow("login:"+ip, now)
+}
+
 func (a *App) loginBegin(l string) handlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		if !a.authLimit.Allow("login:"+clientIP(r).String(), a.Now()) {
+		if !a.loginAllowed(r, a.Now(), false) {
 			return errRateLimited
 		}
 		opts, data, err := a.Passkeys.BeginLogin(nil, a.origin(l))
@@ -71,7 +88,7 @@ func (a *App) loginBegin(l string) handlerFunc {
 func (a *App) loginFinish(l string) handlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx, now := r.Context(), a.Now()
-		if !a.authLimit.Allow("login:"+clientIP(r).String(), now) {
+		if !a.loginAllowed(r, now, true) {
 			return errRateLimited
 		}
 		var in passkeyProof

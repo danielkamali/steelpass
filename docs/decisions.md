@@ -169,3 +169,4 @@ Anything else: ask first.
 | D43 | After sign-in and unlock the app returns to the page you asked for, not always to All passwords. Clicking the link for the page you're on reloads its data. |
 | D44 | Share boxes keep what you typed when an error is shown, so one typo doesn't mean retyping 44 words. The words live only in those fields. |
 | D45 | The browser-test server has a clock control (`/advance`, test build only) to get past the 15-minute notice. It is compiled only into the test binary. |
+| D46 | Sign-in rate limit (found by the load test: an office behind one IP got 5 sign-ins a minute). Public listener: 10 passkey attempts a minute per Cloudflare Access identity, which Access verified before the request arrived, plus 300 requests a minute per IP against floods. Management listener: 10 a minute per IP, as before (no Access there; each person has their own WireGuard address). Account lockout after failed passkeys is unchanged. |

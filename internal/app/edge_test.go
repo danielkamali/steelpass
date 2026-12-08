@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -196,4 +197,32 @@ func TestInviteRateLimitCountsOnlyFailures(t *testing.T) {
 		expect(t, h.do(req{method: "POST", path: "/api/setup/redeem", jwt: "ok:x@example.org", body: map[string]any{"token": strings.Repeat("A", 32)}}), 410, "invite_invalid")
 	}
 	expect(t, h.do(req{method: "POST", path: "/api/setup/redeem", jwt: "ok:x@example.org", body: map[string]any{"token": strings.Repeat("B", 32)}}), 429, "rate_limited")
+}
+
+// Sign-in limits (D46): per person on the public listener, so a whole office
+// behind one IP can sign in, while one person can't hammer.
+func TestLoginLimitPerPerson(t *testing.T) {
+	h := newHarness(t)
+	begin := func(email, ip string) int {
+		return h.do(req{method: "POST", path: "/api/auth/login/begin", jwt: "ok:" + email, remote: ip + ":1234",
+			headers: map[string]string{"Cf-Connecting-IP": ip}, body: map[string]any{}}).Code
+	}
+	for i := 0; i < 50; i++ { // 50 people, one office address
+		if c := begin(fmt.Sprintf("p%d@example.org", i), "203.0.113.9"); c != 200 {
+			t.Fatalf("person %d refused: %d", i, c)
+		}
+	}
+	m := h.addPerson("same@example.org", "member")
+	for i := 0; i < 10; i++ {
+		h.login(ListenerPublic, m, true)
+	}
+	if _, r := h.login(ListenerPublic, m, true); r.Code != 429 { // the 11th passkey attempt in a minute
+		t.Fatalf("11th attempt by one person: %d %s", r.Code, r.Raw)
+	}
+	for i := 0; i < 300; i++ {
+		begin(fmt.Sprintf("flood%d@example.org", i), "203.0.113.12")
+	}
+	if c := begin("fresh@example.org", "203.0.113.12"); c != 429 {
+		t.Fatalf("flood from one address not limited: %d", c)
+	}
 }

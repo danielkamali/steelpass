@@ -187,7 +187,7 @@ func TestLoad(t *testing.T) {
 		t.Logf("MORNING RUSH (%s): %d people in %v; %d refused by the sign-in rate limit, %d other failures",
 			mode, people, time.Since(start).Round(time.Millisecond), refused, failed)
 		stats.report(t)
-		h.a.authLimit = ratelimit.New(10, time.Minute) // the next round starts fresh (same limit as app.go)
+		h.a.authLimit, h.a.authIPLimit = ratelimit.New(10, time.Minute), ratelimit.New(300, time.Minute) // the next round starts fresh (same limits as app.go)
 	}
 
 	// Everyone signed in (separate IPs round) and stepped up for reveals.

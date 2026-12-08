@@ -41,7 +41,8 @@ type App struct {
 	Now      func() time.Time
 	Log      *slog.Logger
 
-	authLimit       *ratelimit.Limiter
+	authLimit       *ratelimit.Limiter // per person (public) or per IP (management)
+	authIPLimit     *ratelimit.Limiter // per IP on the public listener, against floods
 	inviteLimit     *ratelimit.Limiter // all invite requests per address
 	inviteFailLimit *ratelimit.Limiter // wrong or dead links per address
 	unlockLimit     *ratelimit.Limiter
@@ -50,6 +51,7 @@ type App struct {
 func New(cfg *config.Config, d *sql.DB, access AccessVerifier, pk Passkeys, auditKey ed25519.PrivateKey, log *slog.Logger) *App {
 	return &App{Cfg: cfg, DB: d, Access: access, Passkeys: pk, AuditKey: auditKey, Now: time.Now, Log: log,
 		authLimit:       ratelimit.New(10, time.Minute),
+		authIPLimit:     ratelimit.New(300, time.Minute),
 		inviteLimit:     ratelimit.New(120, time.Hour),
 		inviteFailLimit: ratelimit.New(5, time.Hour),
 		unlockLimit:     ratelimit.New(20, time.Minute),
