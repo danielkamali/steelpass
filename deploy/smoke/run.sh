@@ -2,10 +2,10 @@
 # Linux smoke test, run from the repository root on a Mac with Lima
 # (brew install lima):  make linux-smoke
 #
-# Builds SteelPass and the load test for linux/arm64, makes throwaway keys
-# (Access signing key, age backup key) and a config, then runs smoke.sh as
-# root inside a Lima VM named steelpass-smoke (Ubuntu LTS). The VM is created
-# on first use and stopped afterwards; `limactl delete steelpass-smoke`
+# prepare.sh builds SteelPass and the load test for Linux and makes
+# throwaway keys and a config; this then runs smoke.sh as root inside a Lima
+# VM named steelpass-smoke (Ubuntu LTS). The VM is created on first use and
+# stopped afterwards; `limactl delete steelpass-smoke`
 # removes it. Nothing here touches a real server.
 set -euo pipefail
 VM=${SP_SMOKE_VM:-steelpass-smoke}
@@ -15,25 +15,7 @@ command -v limactl >/dev/null || { echo "needs Lima: brew install lima" >&2; exi
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 
-echo "== build (linux/$ARCH)"
-(cd web && npm run build >/dev/null)
-CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH go build -trimpath -ldflags="-s -w" -o "$W/steelpass" ./cmd/steelpass
-CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH go test -c -o "$W/app.test" ./internal/app
-(cd deploy/smoke/spjwt && CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH go build -o "$W/spjwt" .)
-ls -l "$W/steelpass" | awk '{printf "binary: %.1f MB\n", $5/1048576}'
-
-echo "== throwaway keys and config"
-go run filippo.io/age/cmd/age-keygen -pq -o "$W/backup.key" 2>/dev/null
-PUB=$(grep -o 'age1pq1[a-z0-9]*' "$W/backup.key" | head -1)
-python3 - "$W/config.json" "$PUB" <<'EOF'
-import json, sys
-c = json.load(open("deploy/config.example.json"))
-c["backup_recipient"] = sys.argv[2]
-c["access"]["audience"] = "smoke-aud"
-c["access"]["issuer"] = "https://smoke.cloudflareaccess.com"
-json.dump(c, open(sys.argv[1], "w"), indent=2)
-EOF
-cp deploy/steelpass.service deploy/steelpass-backup.service deploy/smoke/smoke.sh "$W/"
+deploy/smoke/prepare.sh "$W" "$ARCH"
 
 echo "== VM $VM"
 if ! limactl list -q 2>/dev/null | grep -qx "$VM"; then
