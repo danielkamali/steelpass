@@ -8,7 +8,7 @@ import { newId } from "../crypto/entry";
 import { inviteMac, parseInviteFragment, type InviteLink } from "../crypto/invite";
 import { deriveKek, generateUserKeys, kdfDefault, kdfFallback, newRecoveryCode, newSalt, sealBundle, type KdfParams, type UserPublic, type UserSecrets, wipeSecrets } from "../crypto/keys";
 import { s, wipe } from "../crypto/sodium";
-import { checkMasterPassword, estimateBits } from "../generator/masterPassword";
+import { checkMasterPassword, meterReading } from "../generator/masterPassword";
 import { strengthLabel } from "../generator/generate";
 import { $, av, bdg, esc, fieldErr, ic, meter, rb } from "../ui/dom";
 import { copyText, errorText, errorToast, needPasskey, toast } from "../ui/ui";
@@ -81,7 +81,6 @@ interface SetupState {
   sec: UserSecrets | null;
   bundle: { wrappedMp: Uint8Array; saltMp: Uint8Array; wrappedRc: Uint8Array; saltRc: Uint8Array; kdf: KdfParams; rcKdf: KdfParams } | null;
   recovery: string;
-  mpBits: number;
   mp: string; // kept only until the keys are made, so a validation error doesn't clear the fields
   mp2: string;
 }
@@ -89,15 +88,24 @@ interface SetupState {
 let st: SetupState;
 function resetSetup(): void {
   if (st?.sec) wipeSecrets(st.sec);
-  st = { step: 0, err: "", errf: "", show: false, ack: false, busy: false, userId: "", pub: null, sec: null, bundle: null, recovery: "", mpBits: 0, mp: "", mp2: "" };
+  st = { step: 0, err: "", errf: "", show: false, ack: false, busy: false, userId: "", pub: null, sec: null, bundle: null, recovery: "", mp: "", mp2: "" };
 }
 resetSetup();
 
 const stepper = (cur: number, labels: string[]) =>
   `<div class="col gap6"><div class="step" aria-hidden="true">${labels.map((_, i) => `<i class="${i < cur ? "d" : i === cur ? "c" : ""}"></i>`).join("")}</div><p class="t12"><span class="b">${cur < labels.length ? `Step ${cur + 1} of ${labels.length}: ${labels[cur]}` : `All ${labels.length} steps done`}</span></p></div>`;
 
-const mpMeter = (bits: number, typed: boolean) =>
-  `${meter(bits)}<p class="t12 row sp mt6"><span>Strength</span><span class="mono b">${typed ? `${bits} bits · ${strengthLabel(bits)}` : "Start typing"}</span></p>`;
+/** Words an attacker tries first for this person: the org name and email parts. */
+const personalWords = (): string[] => {
+  const info = invite?.info;
+  return info ? [info.org, ...String(info.email).split(/[@.]/)] : [];
+};
+
+const mpMeter = (pw: string) => {
+  const { bits, guessable } = meterReading(pw, personalWords());
+  const label = guessable ? "Too guessable" : `${bits} bits · ${strengthLabel(bits)}`;
+  return `${meter(bits)}<p class="t12 row sp mt6"><span>Strength</span><span class="mono b">${pw ? label : "Start typing"}</span></p>`;
+};
 
 route("/setup", {
   area: "auth", name: "First-time setup", needs: "none",
@@ -121,7 +129,7 @@ route("/setup", {
       b = `<h1 id="pgh" tabindex="-1" class="t20 b">Create your master password</h1><p class="mu">It unlocks your vault on every device. It never leaves this device.</p>
   <form class="col gap16" data-f="setupMp" novalidate>
   <div><label class="lbl" for="mp1">Master password</label><div class="fw"><input id="mp1" class="inp mono ${st.errf === "mp" ? "err" : ""}" type="${st.show ? "text" : "password"}" value="${esc(st.mp)}" data-i="mp" autocomplete="new-password" aria-describedby="mpm"><span class="inr"><button type="button" class="btn bg ib" data-a="setupShow" aria-label="${st.show ? "Hide" : "Show"} password">${ic(st.show ? "eyeoff" : "eye")}</button></span></div>
-   <div id="mpm" class="mt8">${mpMeter(st.mpBits, st.mpBits > 0)}</div>${st.errf === "mp" ? fieldErr("mp1", st.err) : ""}</div>
+   <div id="mpm" class="mt8">${mpMeter(st.mp)}</div>${st.errf === "mp" ? fieldErr("mp1", st.err) : ""}</div>
   <div><label class="lbl" for="mp2">Type it again</label><input id="mp2" class="inp mono ${st.errf === "mp2" ? "err" : ""}" type="password" value="${esc(st.mp2)}" data-i="mp2" autocomplete="new-password">${st.errf === "mp2" ? fieldErr("mp2", st.err) : ""}</div>
   <div class="note warn">${ic("alert")}<div class="col gap4"><p class="b">Nobody can recover this password</p><p class="t12 mu">Not your admin, not the Owners. If you forget it and lose your recovery info, your saved passwords are gone.</p></div></div>
   <label class="row h44 gap12"><input type="checkbox" class="chk" id="mpack" data-c="mpack" ${st.ack ? "checked" : ""}>I understand nobody can reset it for me</label>${st.errf === "ack" ? fieldErr("mpack", st.err) : ""}
@@ -178,8 +186,7 @@ A.setupShow = () => {
 };
 I.mp = (t) => {
   st.mp = t.value;
-  st.mpBits = estimateBits(t.value);
-  $("#mpm")!.innerHTML = mpMeter(st.mpBits, t.value.length > 0);
+  $("#mpm")!.innerHTML = mpMeter(t.value);
 };
 I.mp2 = (t) => {
   st.mp2 = t.value;
@@ -198,9 +205,8 @@ F.setupMp = async (f) => {
   const mp2 = st.mp2;
   void f;
   const info = invite!.info!;
-  const extra = [info.org, ...String(info.email).split(/[@.]/)];
   st.err = st.errf = "";
-  const problem = checkMasterPassword(mp, extra);
+  const problem = checkMasterPassword(mp, personalWords());
   if (problem) [st.err, st.errf] = [C.err[problem], "mp"];
   else if (mp !== mp2) [st.err, st.errf] = [C.err.mpMatch, "mp2"];
   else if (!st.ack) [st.err, st.errf] = ["Tick the box to confirm you understand.", "ack"];

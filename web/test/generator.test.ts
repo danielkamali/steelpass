@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import { initSodium } from "../src/crypto/sodium";
 import { charsets, passphrase, passphraseEntropy, PASSPHRASE_DEFAULTS, randomEntropy, randomPassword, RANDOM_DEFAULTS, strengthLabel, uniform, type RandomOptions } from "../src/generator/generate";
-import { checkMasterPassword, estimateBits } from "../src/generator/masterPassword";
+import { checkMasterPassword, estimateBits, meterReading } from "../src/generator/masterPassword";
 import { EFF_LARGE } from "../src/generator/wordlist";
 
 await initSodium();
@@ -129,10 +129,21 @@ describe("master password rule", () => {
   test("design's estimate and thresholds", () => {
     assert.equal(estimateBits("abc"), Math.round(3 * Math.log2(26)));
     assert.equal(checkMasterPassword("short1!A"), "mpShort");
-    assert.equal(checkMasterPassword("aaaaaaaaaaaaaaaa"), "mpWeak");
-    assert.equal(checkMasterPassword("Password1234!!xy"), "mpWeak"); // classes say 105 bits; blocklist says no
-    assert.equal(checkMasterPassword("qwertyuiopASDF12"), "mpWeak");
-    assert.equal(checkMasterPassword("Umoja-Logistics-2026!", ["Umoja", "Logistics"]), "mpWeak");
+    assert.equal(checkMasterPassword("aaaaaaaaaaaaaaaa"), "mpRepeat");
+    assert.equal(checkMasterPassword("Password1234!!xy"), "mpRun"); // classes say 105 bits; "1234" gives it away
+    assert.equal(checkMasterPassword("Passw0rd-Tz4!Hq8W"), "mpCommon");
+    assert.equal(checkMasterPassword("qwertyuiopASDF12"), "mpRun");
+    assert.equal(checkMasterPassword("Umoja-Logistics-2026!", ["Umoja", "Logistics"]), "mpPersonal");
+    assert.equal(checkMasterPassword("abababababababab"), "mpFew");
+    assert.equal(checkMasterPassword("quietharborlamp"), "mpWeak"); // no pattern, 71 bits
+    // Part of the person's own email (what the local demo tripped over).
+    const eric = ["Test Org", ..."eric.habimana@example.org".split(/[@.]/)];
+    assert.equal(checkMasterPassword("harbor lantern quiet 82 Mosaic eric", eric), "mpPersonal");
+    assert.equal(checkMasterPassword("harbor lantern quiet 82 Mosaic tide", eric), null);
+    // The meter never calls a refused password strong.
+    assert.deepEqual(meterReading("harbor lantern quiet 82 Mosaic eric", eric), { bits: 20, guessable: true });
+    assert.equal(meterReading("harbor lantern quiet 82 Mosaic tide", eric).guessable, false);
+    assert.equal(meterReading("", eric).guessable, false);
     assert.equal(checkMasterPassword("harbor lantern quiet 82 Mosaic"), null);
     assert.equal(checkMasterPassword("Tz4!Hq8Wn#Kc2Xb%"), null);
   });

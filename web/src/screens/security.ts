@@ -3,7 +3,7 @@
 import { api, get, post } from "../api";
 import { A, F, I, pageHead, render, route, S } from "../app";
 import { C } from "../copy";
-import { checkMasterPassword, estimateBits } from "../generator/masterPassword";
+import { checkMasterPassword, meterReading } from "../generator/masterPassword";
 import { strengthLabel } from "../generator/generate";
 import { $, ago, bdg, esc, fieldErr, fmtTime, ic, meter, when } from "../ui/dom";
 import { confirmType, errorText, errorToast, listState, M, modal, needPasskey, openM, renderModal, closeM, toast } from "../ui/ui";
@@ -132,16 +132,18 @@ A.signoutAll = () => {
   });
 };
 
+const personalWords = () => [vault.me!.org, ...vault.me!.user.email.split(/[@.]/)];
+
 I.cmNew = (t) => {
-  const b = estimateBits(t.value);
-  $("#cmm")!.innerHTML = meter(b) + `<p class="t12 mono mt6">${t.value ? `${b} bits · ${strengthLabel(b)}` : ""}</p>`;
+  const { bits, guessable } = meterReading(t.value, personalWords());
+  $("#cmm")!.innerHTML = meter(bits) + `<p class="t12 mono mt6">${t.value ? (guessable ? "Too guessable" : `${bits} bits · ${strengthLabel(bits)}`) : ""}</p>`;
 };
 
 F.changeMp = async (f) => {
   const a = $<HTMLInputElement>("#cm1", f)!.value, b = $<HTMLInputElement>("#cm2", f)!.value, c = $<HTMLInputElement>("#cm3", f)!.value;
   const e: Record<string, string> = {};
   if (!a) e.e1 = "Enter your current master password.";
-  const problem = checkMasterPassword(b, [vault.me!.org, ...vault.me!.user.email.split(/[@.]/)]);
+  const problem = checkMasterPassword(b, personalWords());
   if (problem) e.e2 = C.err[problem];
   if (!e.e2 && b !== c) e.e3 = C.err.mpMatch;
   S.screen.mpf = e;
