@@ -127,6 +127,10 @@ Upload `ca.crt` to Cloudflare (Access → Service auth → mTLS). Admins registe
 
 A local server with real WebAuthn on `localhost` and a stand-in for Cloudflare Access lives in a test file (it can't reach the production binary). See [CLAUDE.md](CLAUDE.md) for the command.
 
+## Reporting a security problem
+
+Please don't open a public issue. See [SECURITY.md](SECURITY.md) for how to report one privately.
+
 ## Licenses
 
 SteelPass uses:
