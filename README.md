@@ -125,7 +125,29 @@ Upload `ca.crt` to Cloudflare (Access → Service auth → mTLS). Admins registe
 
 ## Development
 
-A local server with real WebAuthn on `localhost` and a stand-in for Cloudflare Access lives in a test file (it can't reach the production binary). See [CLAUDE.md](CLAUDE.md) for the command.
+A local server with real WebAuthn on `localhost` and a stand-in for Cloudflare Access lives in a test file, so it can't reach the production binary. See [CLAUDE.md](CLAUDE.md) for the command.
+
+### Try it yourself: `make demo`
+
+You sign in as an Owner and as a Member, with your own passkeys (Touch ID).
+
+```bash
+make demo
+```
+
+It prints three steps with links:
+
+1. **You as a founding Owner**, in your usual Chrome profile. Open the link, set a master password, and register two passkeys: Touch ID (iCloud Keychain) plus a second one. The second can be the other store Chrome offers, a security key or your phone. The other founding Owner, Diane, runs in the background with a simulated passkey.
+2. **Sign the organization record.** Diane has already signed. In real life the two Owners compare fingerprints in person first.
+3. **You as a Member**, in a second Chrome profile (profile icon → Add), so the two logins stay apart. Diane invites you, and the link opens your invite.
+
+Afterwards, both sign in at `http://localhost:8781/signin` with Touch ID and their master password. Only the Owner gets "Open admin console" (`http://localhost:8782/admin`).
+
+Some limits:
+
+- **Data lasts until Ctrl+C.** Each run starts with a new, empty organization. The passkeys you made stay in your Keychain; delete the `localhost` ones in System Settings → Passwords when you're done.
+- **A phone may refuse `localhost`** as a passkey site. In production the vault has a real domain, and phones work.
+- **The `/as?email=…` links** set a cookie that stands in for the Cloudflare Access login. They exist only in this test server.
 
 ## Licenses
 

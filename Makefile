@@ -3,7 +3,7 @@ STATICCHECK = honnef.co/go/tools/cmd/staticcheck@v0.8.2
 GOVULNCHECK = golang.org/x/vuln/cmd/govulncheck@v1.10.0
 GOSEC       = github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 
-.PHONY: build test e2e lint fmt web-deps linux-smoke
+.PHONY: build test e2e lint fmt web-deps linux-smoke demo
 
 build:
 	cd web && npm run build
@@ -18,6 +18,10 @@ test:
 
 e2e:
 	cd web && npm run build && npm run e2e && npx playwright test
+
+# Local demo with your own passkeys: you are an Owner and a Member (see README, Development).
+demo:
+	web/scripts/demo.sh
 
 # Linux smoke test in a throwaway Lima VM (deploy/smoke/README.md). Never on a real server.
 linux-smoke:

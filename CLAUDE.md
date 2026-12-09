@@ -84,6 +84,7 @@ make build        # static binary at bin/steelpass (web bundle added in phase 5)
 make test         # go test ./... + web typecheck + web unit tests
 SP_LOAD=1 go test -count=1 -run '^TestLoad$' -v ./internal/app   # load test, 50 people (SP_LOAD_DURATION=30s)
 make linux-smoke   # install + checks + load test in a throwaway Lima VM (deploy/smoke); never on a real server
+make demo          # local demo: you as Owner and Member with your own passkeys (README, Development)
 make e2e          # Node crypto e2e + Playwright browser tests (real WebAuthn via a virtual authenticator)
 make lint         # gofmt, go vet, staticcheck, gosec, govulncheck (pinned versions)
 bin/steelpass bootstrap    -config FILE -owner a@org -owner b@org
