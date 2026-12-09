@@ -97,6 +97,19 @@ func TestE2EServer(t *testing.T) {
 		writeJSON(w, 200, map[string]any{"tokens": toks})
 	})
 	control.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	// For `make demo`: sets the Access stand-in cookie in your own browser
+	// (cookies on localhost are shared across ports), then opens next, which
+	// must be on this server's public or management origin.
+	control.HandleFunc("GET /as", func(w http.ResponseWriter, r *http.Request) {
+		email, next := r.URL.Query().Get("email"), r.URL.Query().Get("next")
+		ok := strings.HasPrefix(next, h.a.Cfg.PublicOrigin()+"/") || strings.HasPrefix(next, h.a.Cfg.MgmtOrigin()+"/")
+		if !strings.HasSuffix(email, "@example.org") || !ok {
+			http.Error(w, "email must be @example.org and next on this server", 400)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "dev_access", Value: email, Path: "/", SameSite: http.SameSiteLaxMode})
+		http.Redirect(w, r, next, http.StatusFound)
+	})
 	control.HandleFunc("POST /stop", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(204)
 		close(stop)
@@ -132,9 +145,20 @@ func TestE2EServer(t *testing.T) {
 		return s.Listener.Addr().(*net.TCPAddr).AddrPort().String()[len("127.0.0.1"):]
 	}
 	fmt.Printf("SP_E2E_READY http://%s%s http://%s%s %s\n", host, port(pub), host, port(mgmt), ctl.URL)
+	// A stuck CI run must not hang forever; `make demo` sets SP_E2E_TIMEOUT=0.
+	limit := 15 * time.Minute
+	if d, err := time.ParseDuration(os.Getenv("SP_E2E_TIMEOUT")); err == nil {
+		limit = d
+	} else if os.Getenv("SP_E2E_TIMEOUT") == "0" {
+		limit = 0
+	}
+	var timeout <-chan time.Time
+	if limit > 0 {
+		timeout = time.After(limit)
+	}
 	select {
 	case <-stop:
-	case <-time.After(15 * time.Minute):
+	case <-timeout:
 		t.Fatal("e2e client never finished")
 	}
 }
